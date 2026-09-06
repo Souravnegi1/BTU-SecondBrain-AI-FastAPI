@@ -1,0 +1,8 @@
+[project]
+name = "btu-secondbrain-ai-fastapi"
+version = "0.1.0"
+description = "BTU SecondBrain AI - Multimodal RAG with Python FastAPI"
+requires-python = ">=3.10"
+
+[tool.vercel]
+entrypoint = "backend.main:app"

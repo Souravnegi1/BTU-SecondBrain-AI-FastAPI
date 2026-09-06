@@ -11,6 +11,10 @@ class Settings(BaseSettings):
     GEMINI_MODEL: str = "gemini-3.6-flash"
     GEMINI_EMBEDDING_MODEL: str = "text-embedding-004"
     
+    # Supabase Settings
+    SUPABASE_URL: str = ""
+    SUPABASE_KEY: str = ""
+    
     # Vector DB
     QDRANT_LOCATION: str = ":memory:"
     

@@ -5,7 +5,7 @@ from typing import List
 from app.services.pdf_service import extract_pdf_chunks
 from app.services.vision_service import describe_image
 from app.services.vector_service import vector_store
-from app.schemas.document import DocumentInfo
+from app.services.db_service import db_service
 
 router = APIRouter()
 
@@ -52,6 +52,9 @@ async def upload_document(file: UploadFile = File(...)):
             "created_at": datetime.now().isoformat()
         }
         vector_store.documents_meta[doc_id] = doc_info
+        
+        # Persist to Supabase PostgreSQL database
+        db_service.save_document(doc_info)
 
         return {"message": "Document ingested successfully", "document": doc_info}
     except Exception as e:
@@ -60,5 +63,8 @@ async def upload_document(file: UploadFile = File(...)):
 @router.get("", response_model=List[DocumentInfo])
 @router.get("/", response_model=List[DocumentInfo])
 async def list_documents():
-    """List uploaded BTU documents."""
+    """List uploaded BTU documents from Supabase PostgreSQL / Local Vector Memory."""
+    db_docs = db_service.fetch_documents()
+    if db_docs:
+        return db_docs
     return vector_store.list_documents()
