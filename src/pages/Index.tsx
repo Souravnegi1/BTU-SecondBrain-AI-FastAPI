@@ -67,10 +67,18 @@ const Index = () => {
     setError(null);
     setLastQueryArgs({ content, history, replaceAssistantId });
     try {
-      const { data, error } = await supabase.functions.invoke("chat-rag", {
-        body: { messages: buildPayloadMessages(history) },
+      const res = await fetch("http://localhost:8000/api/v1/chat", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ messages: buildPayloadMessages(history) }),
       });
-      if (error) throw error;
+      
+      if (!res.ok) {
+        const errText = await res.text();
+        throw new Error(`FastAPI Error [${res.status}]: ${errText}`);
+      }
+      
+      const data = await res.json();
       if (data?.error) throw new Error(data.error);
 
       const assistant: ChatMsg = {

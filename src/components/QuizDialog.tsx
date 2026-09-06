@@ -29,10 +29,16 @@ export function QuizDialog() {
     setAnswers({});
     setSubmitted(false);
     try {
-      const { data, error } = await supabase.functions.invoke("study-tools", {
-        body: { mode: "quiz", topic },
+      const res = await fetch("http://localhost:8000/api/v1/study/quiz/generate", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ topic }),
       });
-      if (error) throw error;
+      if (!res.ok) {
+        const errText = await res.text();
+        throw new Error(`Quiz generation error [${res.status}]: ${errText}`);
+      }
+      const data = await res.json();
       if (data?.error) throw new Error(data.error);
       setQuiz(data.questions || []);
     } catch (e: any) {

@@ -1,0 +1,64 @@
+import uuid
+from datetime import datetime
+from fastapi import APIRouter, UploadFile, File, HTTPException
+from typing import List
+from app.services.pdf_service import extract_pdf_chunks
+from app.services.vision_service import describe_image
+from app.services.vector_service import vector_store
+from app.schemas.document import DocumentInfo
+
+router = APIRouter()
+
+ALLOWED_IMAGE_EXTS = {".jpg", ".jpeg", ".png", ".webp"}
+
+@router.post("/upload")
+async def upload_document(file: UploadFile = File(...)):
+    """
+    Upload PDF or Image (handwritten notes, diagrams, whiteboard photos).
+    PDFs are semantically chunked. Images are processed via Gemini Vision API.
+    """
+    filename_lower = file.filename.lower()
+    is_pdf = filename_lower.endswith(".pdf")
+    is_image = any(filename_lower.endswith(ext) for ext in ALLOWED_IMAGE_EXTS)
+
+    if not is_pdf and not is_image:
+        raise HTTPException(status_code=400, detail="Only PDF and Image files (.jpg, .jpeg, .png, .webp) are supported.")
+
+    try:
+        content = await file.read()
+        doc_id = str(uuid.uuid4())
+
+        if is_pdf:
+            page_count, chunks = extract_pdf_chunks(content, file.filename)
+        else:
+            mime = file.content_type or "image/jpeg"
+            vision_desc = describe_image(content, mime_type=mime)
+            page_count = 1
+            chunks = [{
+                "page": 1,
+                "chunk_index": 0,
+                "content": vision_desc,
+                "document_name": file.filename
+            }]
+
+        chunk_count = vector_store.add_chunks(doc_id, file.filename, chunks)
+
+        doc_info = {
+            "id": doc_id,
+            "name": file.filename,
+            "size_bytes": len(content),
+            "page_count": page_count,
+            "chunk_count": chunk_count,
+            "created_at": datetime.now().isoformat()
+        }
+        vector_store.documents_meta[doc_id] = doc_info
+
+        return {"message": "Document ingested successfully", "document": doc_info}
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Failed to process file: {str(e)}")
+
+@router.get("", response_model=List[DocumentInfo])
+@router.get("/", response_model=List[DocumentInfo])
+async def list_documents():
+    """List uploaded BTU documents."""
+    return vector_store.list_documents()

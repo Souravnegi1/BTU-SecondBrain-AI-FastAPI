@@ -13,13 +13,15 @@ const queryClient = new QueryClient();
 
 const App = () => {
   useEffect(() => {
-    supabase.auth.getSession().then(({ data: { session } }) => {
-      if (!session) {
-        supabase.auth.signInAnonymously().catch((err) => {
-          console.error("Anonymous sign-in failed:", err);
-        });
-      }
-    });
+    try {
+      supabase.auth.getSession().then(({ data }) => {
+        if (!data?.session) {
+          supabase.auth.signInAnonymously().catch(() => {});
+        }
+      }).catch(() => {});
+    } catch {
+      // Safe fallback
+    }
   }, []);
 
   return (

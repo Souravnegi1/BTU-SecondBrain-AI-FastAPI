@@ -37,11 +37,15 @@ export function KnowledgeBase() {
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const load = async () => {
-    const { data } = await supabase
-      .from("documents")
-      .select("id, name, page_count, chunk_count, status, size_bytes, created_at, kind, thumbnail_url, mime_type")
-      .order("created_at", { ascending: false });
-    setDocs((data as Doc[]) || []);
+    try {
+      const res = await fetch("http://localhost:8000/api/v1/documents");
+      if (res.ok) {
+        const data = await res.json();
+        setDocs(data || []);
+      }
+    } catch {
+      // Ignore if backend is starting
+    }
   };
 
   useEffect(() => {
@@ -217,11 +221,25 @@ export function KnowledgeBase() {
         continue;
       }
       try {
-        if (isPdfFile(file)) {
-          await processPdf(file);
-        } else if (isImageFile(file)) {
-          await processImage(file);
+        setProgress(30);
+        setProgressMsg(`Uploading ${file.name} to Python FastAPI backend…`);
+        
+        const formData = new FormData();
+        formData.append("file", file);
+
+        const res = await fetch("http://localhost:8000/api/v1/documents/upload", {
+          method: "POST",
+          body: formData,
+        });
+
+        if (!res.ok) {
+          const errText = await res.text();
+          throw new Error(`FastAPI Error [${res.status}]: ${errText}`);
         }
+
+        const data = await res.json();
+        setProgress(100);
+        toast.success(`Ingested ${file.name} successfully into vector store`);
       } catch (e: any) {
         console.error(e);
         toast.error(`Failed to process ${file.name}: ${e.message || e}`);

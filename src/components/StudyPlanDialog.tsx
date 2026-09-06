@@ -25,10 +25,16 @@ export function StudyPlanDialog() {
     setLoading(true);
     setPlan(null);
     try {
-      const { data, error } = await supabase.functions.invoke("study-tools", {
-        body: { mode: "plan", topic, days },
+      const res = await fetch("http://localhost:8000/api/v1/study/study-plan/generate", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ topic, days }),
       });
-      if (error) throw error;
+      if (!res.ok) {
+        const errText = await res.text();
+        throw new Error(`Study plan generation error [${res.status}]: ${errText}`);
+      }
+      const data = await res.json();
       if (data?.error) throw new Error(data.error);
       setPlan(data.plan || []);
     } catch (e: any) {
