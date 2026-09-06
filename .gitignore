@@ -1,12 +1,28 @@
+# Environment variables & secrets
 .env
 .env.local
 .env.*.local
+backend/.env
+
+# Dependencies & Build outputs
 node_modules
 dist
 backend/venv
-backend/.env
-__pycache__
+venv/
+
+# Python compiled cache & byte-code
+__pycache__/
+*/__pycache__/
+*/*/__pycache__/
+*/*/*/__pycache__/
 *.pyc
-.pytest_cache
-.vscode
-.idea
+*.pyo
+*.pyd
+.pytest_cache/
+
+# IDE & OS files
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+*.log
