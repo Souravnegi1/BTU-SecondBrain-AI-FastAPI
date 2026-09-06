@@ -6,6 +6,7 @@ from app.services.pdf_service import extract_pdf_chunks
 from app.services.vision_service import describe_image
 from app.services.vector_service import vector_store
 from app.services.db_service import db_service
+from app.schemas.document import DocumentInfo
 
 router = APIRouter()
 
