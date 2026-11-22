@@ -9,7 +9,7 @@ def generate_rag_answer(messages: List[Dict[str, Any]]) -> Tuple[str, List[Dict[
     1. Extract last user message and attachments.
     2. Run Vector Similarity Search over uploaded BTU documents.
     3. Construct grounded prompt with inline citations instruction.
-    4. Call Gemini 2.5 Flash API for response.
+    4. Call Gemini 3.8 / 2.5 Flash API for response.
     """
     last_user_msg = None
     for msg in reversed(messages):
@@ -85,7 +85,7 @@ Sources:
         ]
     }
 
-    models_to_try = [settings.GEMINI_MODEL, "gemini-3.6-flash", "gemini-1.5-flash", "gemini-2.0-flash"]
+    models_to_try = ["gemini-3.8-flash", "gemini-2.5-flash", settings.GEMINI_MODEL, "gemini-2.0-flash"]
     last_err = ""
 
     for model_name in models_to_try:
@@ -98,11 +98,11 @@ Sources:
                 return answer or "No response generated.", citations
             elif res.status_code == 404:
                 last_err = res.text
-                continue # try next fallback model
+                continue
             else:
                 return f"⚠️ Gemini API returned an error [{res.status_code}]: {res.text}", citations
         except Exception as e:
             last_err = str(e)
-            continue # try next model on timeout/network issue
+            continue
 
-    return f"⚠️ Gemini API Error [404]: {last_err}", citations
+    return f"⚠️ Gemini API Error: {last_err}", citations
