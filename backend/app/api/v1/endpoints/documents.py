@@ -1,6 +1,8 @@
 import uuid
 from datetime import datetime
-from fastapi import APIRouter, UploadFile, File, HTTPException
+from fastapi import APIRouter, UploadFile, File, HTTPException , Depends
+from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
+from supabase_auth.errors import AuthApiError
 from typing import List
 from app.services.pdf_service import extract_pdf_chunks
 from app.services.vision_service import describe_image
@@ -9,11 +11,33 @@ from app.services.db_service import db_service
 from app.schemas.document import DocumentInfo
 
 router = APIRouter()
+bearer_scheme = HTTPBearer()
+
+def get_current_user(
+    credentials: HTTPAuthorizationCredentials = Depends(bearer_scheme),
+):
+    if db_service.client is None:
+        raise HTTPException(status_code=503, detail="Supabase is not configured")
+
+    try:
+        result = db_service.client.auth.get_user(credentials.credentials)
+    except AuthApiError as exc:
+        raise HTTPException(
+            status_code=401, detail="Invalid or expired access token"
+        ) from exc
+
+    if result.user is None:
+        raise HTTPException(status_code=401, detail="Invalid access token")
+
+    return result.user
 
 ALLOWED_IMAGE_EXTS = {".jpg", ".jpeg", ".png", ".webp"}
 
 @router.post("/upload")
-async def upload_document(file: UploadFile = File(...)):
+async def upload_document(
+    file: UploadFile = File(...),
+    user=Depends(get_current_user),
+):
     """
     Upload PDF or Image (handwritten notes, diagrams, whiteboard photos).
     PDFs are semantically chunked. Images are processed via Gemini Vision API.
@@ -50,7 +74,8 @@ async def upload_document(file: UploadFile = File(...)):
             "size_bytes": len(content),
             "page_count": page_count,
             "chunk_count": chunk_count,
-            "created_at": datetime.now().isoformat()
+            "created_at": datetime.now().isoformat(),
+            "user_id": str(user.id),
         }
         vector_store.documents_meta[doc_id] = doc_info
         
@@ -63,9 +88,16 @@ async def upload_document(file: UploadFile = File(...)):
 
 @router.get("", response_model=List[DocumentInfo])
 @router.get("/", response_model=List[DocumentInfo])
-async def list_documents():
-    """List uploaded BTU documents from Supabase PostgreSQL / Local Vector Memory."""
-    db_docs = db_service.fetch_documents()
+async def list_documents(user=Depends(get_current_user)):
+    """List only the current user's documents."""
+    user_id = str(user.id)
+    db_docs = db_service.fetch_documents(user_id)
+
     if db_docs:
         return db_docs
-    return vector_store.list_documents()
+
+    return [
+        doc
+        for doc in vector_store.list_documents()
+        if doc.get("user_id") == user_id
+    ]

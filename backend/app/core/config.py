@@ -1,6 +1,9 @@
 import os
+from pathlib import Path
 from pydantic_settings import BaseSettings, SettingsConfigDict
 from typing import List
+
+PROJECT_ROOT_ENV = Path(__file__).resolve().parents[3] / ".env"
 
 class Settings(BaseSettings):
     PROJECT_NAME: str = "BTU SecondBrain AI Backend"
@@ -26,6 +29,10 @@ class Settings(BaseSettings):
         "http://127.0.0.1:5173"
     ]
 
-    model_config = SettingsConfigDict(env_file=".env", env_file_encoding="utf-8", extra="ignore")
+    model_config = SettingsConfigDict(
+        env_file=PROJECT_ROOT_ENV,
+        env_file_encoding="utf-8",
+        extra="ignore",
+    )
 
 settings = Settings()

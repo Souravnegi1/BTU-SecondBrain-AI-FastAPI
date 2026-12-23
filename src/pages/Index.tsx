@@ -72,12 +72,12 @@ const Index = () => {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ messages: buildPayloadMessages(history) }),
       });
-      
+
       if (!res.ok) {
         const errText = await res.text();
         throw new Error(`FastAPI Error [${res.status}]: ${errText}`);
       }
-      
+
       const data = await res.json();
       if (data?.error) throw new Error(data.error);
 
@@ -96,7 +96,7 @@ const Index = () => {
       setError(null);
       setLastQueryArgs(null);
 
-        supabase.auth.getUser().then(({ data: { user }, error: userError }) => {
+      supabase.auth.getUser().then(({ data: { user }, error: userError }) => {
         if (userError) {
           console.error("Failed to get authenticated user:", userError);
           return;
@@ -117,7 +117,7 @@ const Index = () => {
           .then(({ error }) => {
             if (error) console.error("Failed to save chat messages:", error);
           });
-      }); 
+      });
     } catch (e: any) {
       const msg = e?.message || "Something went wrong while reaching the AI service.";
       setError(msg);
@@ -269,9 +269,8 @@ const Index = () => {
       <div className="flex-1 flex min-h-0">
         {/* Sidebar */}
         <aside
-          className={`fixed md:relative inset-y-0 left-0 top-16 md:top-0 z-20 w-72 md:w-80 bg-sidebar border-r border-sidebar-border transform transition-transform md:transform-none ${
-            sidebarOpen ? "translate-x-0" : "-translate-x-full md:translate-x-0"
-          }`}
+          className={`fixed md:relative inset-y-0 left-0 top-16 md:top-0 z-20 w-72 md:w-80 bg-sidebar border-r border-sidebar-border transform transition-transform md:transform-none ${sidebarOpen ? "translate-x-0" : "-translate-x-full md:translate-x-0"
+            }`}
         >
           <KnowledgeBase />
         </aside>

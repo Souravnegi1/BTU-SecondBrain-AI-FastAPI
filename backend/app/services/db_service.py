@@ -19,35 +19,34 @@ class SupabaseDatabaseService:
             print("[Database] Supabase URL or Key not set. Running in Local Storage mode.")
 
     def save_document(self, doc_info: Dict[str, Any]) -> Optional[Dict[str, Any]]:
-        """Insert document metadata record into Supabase PostgreSQL public.documents table."""
         if not self.client:
-            return None
-        try:
-            record = {
-                "id": doc_info.get("id"),
-                "name": doc_info.get("name"),
-                "file_path": doc_info.get("name"),
-                "size_bytes": doc_info.get("size_bytes"),
-                "page_count": doc_info.get("page_count"),
-                "chunk_count": doc_info.get("chunk_count"),
-                "status": "ready"
-            }
-            res = self.client.table("documents").insert(record).execute()
-            return res.data[0] if res.data else None
-        except Exception as e:
-            print(f"[Database Error] Failed to save document to Supabase: {e}")
-            return None
+            raise RuntimeError("Supabase client is not configured")
 
-    def fetch_documents(self) -> List[Dict[str, Any]]:
-        """Query all uploaded document records from Supabase PostgreSQL public.documents table."""
+        record = {
+            "id": doc_info["id"],
+            "name": doc_info["name"],
+            "file_path": doc_info["name"],
+            "size_bytes": doc_info["size_bytes"],
+            "page_count": doc_info["page_count"],
+            "chunk_count": doc_info["chunk_count"],
+            "status": "ready",
+            "user_id": doc_info["user_id"],
+        }
+        res = self.client.table("documents").insert(record).execute()
+        return res.data[0] if res.data else None
+
+    def fetch_documents(self, user_id: str) -> List[Dict[str, Any]]:
         if not self.client:
-            return []
-        try:
-            res = self.client.table("documents").select("*").order("created_at", desc=True).execute()
-            return res.data or []
-        except Exception as e:
-            print(f"[Database Error] Failed to fetch documents from Supabase: {e}")
-            return []
+            raise RuntimeError("Supabase client is not configured")
+
+        res = (
+            self.client.table("documents")
+            .select("*")
+            .eq("user_id", user_id)
+            .order("created_at", desc=True)
+            .execute()
+        )
+        return res.data or []
 
     def save_chat_message(self, role: str, content: str, citations: List[Dict[str, Any]] = None) -> Optional[Dict[str, Any]]:
         """Insert user / assistant message into Supabase PostgreSQL public.chat_messages table."""
