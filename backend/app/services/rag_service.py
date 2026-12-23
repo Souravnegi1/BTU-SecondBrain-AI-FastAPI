@@ -96,6 +96,10 @@ Sources:
                 data = res.json()
                 answer = data.get("candidates", [{}])[0].get("content", {}).get("parts", [{}])[0].get("text", "")
                 return answer or "No response generated.", citations
+            elif res.status_code == 400 and "unexpected model name format" in res.text:
+                last_err = f"{model_name} returned 400: {res.text}"
+                print(f"[Gemini] Invalid model name {model_name}; trying next fallback.")
+                continue
             elif res.status_code in {404, 429, 500, 502, 503, 504}:
                 last_err = f"{model_name} returned {res.status_code}: {res.text}"
                 print(
