@@ -96,13 +96,28 @@ const Index = () => {
       setError(null);
       setLastQueryArgs(null);
 
-      supabase.auth.getUser().then(({ data: { user } }) => {
+        supabase.auth.getUser().then(({ data: { user }, error: userError }) => {
+        if (userError) {
+          console.error("Failed to get authenticated user:", userError);
+          return;
+        }
         if (!user) return;
-        supabase.from("chat_messages").insert([
-          { role: "user", content, user_id: user.id },
-          { role: "assistant", content: assistant.content, citations: assistant.citations as any, user_id: user.id },
-        ]).then(() => {});
-      });
+
+        supabase
+          .from("chat_messages")
+          .insert([
+            { role: "user", content, user_id: user.id },
+            {
+              role: "assistant",
+              content: assistant.content,
+              citations: JSON.stringify(assistant.citations),
+              user_id: user.id,
+            },
+          ])
+          .then(({ error }) => {
+            if (error) console.error("Failed to save chat messages:", error);
+          });
+      }); 
     } catch (e: any) {
       const msg = e?.message || "Something went wrong while reaching the AI service.";
       setError(msg);
