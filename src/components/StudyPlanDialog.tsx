@@ -25,7 +25,7 @@ export function StudyPlanDialog() {
     setLoading(true);
     setPlan(null);
     try {
-      const res = await fetch("http://localhost:8000/api/v1/study/study-plan/generate", {
+      const res = await fetch("/api/v1/study/study-plan/generate", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ topic, days }),
