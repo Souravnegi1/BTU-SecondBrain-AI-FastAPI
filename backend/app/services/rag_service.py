@@ -96,8 +96,12 @@ Sources:
                 data = res.json()
                 answer = data.get("candidates", [{}])[0].get("content", {}).get("parts", [{}])[0].get("text", "")
                 return answer or "No response generated.", citations
-            elif res.status_code == 404:
-                last_err = res.text
+            elif res.status_code in {404, 429, 500, 502, 503, 504}:
+                last_err = f"{model_name} returned {res.status_code}: {res.text}"
+                print(
+                    f"[Gemini] {model_name} returned {res.status_code}; "
+                    "trying next fallback."
+                )
                 continue
             else:
                 return f"⚠️ Gemini API returned an error [{res.status_code}]: {res.text}", citations
