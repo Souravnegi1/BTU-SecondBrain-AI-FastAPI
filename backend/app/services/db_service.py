@@ -18,7 +18,7 @@ class SupabaseDatabaseService:
         else:
             print("[Database] Supabase URL or Key not set. Running in Local Storage mode.")
 
-    def save_document(self, doc_info: Dict[str, Any]) -> Optional[Dict[str, Any]]:
+    def save_document(self, doc_info: Dict[str, Any], user_id: Optional[str] = None) -> Optional[Dict[str, Any]]:
         """Insert document metadata record into Supabase PostgreSQL public.documents table."""
         if not self.client:
             return None
@@ -30,7 +30,8 @@ class SupabaseDatabaseService:
                 "size_bytes": doc_info.get("size_bytes"),
                 "page_count": doc_info.get("page_count"),
                 "chunk_count": doc_info.get("chunk_count"),
-                "status": "ready"
+                "status": "ready",
+                "user_id": user_id,
             }
             res = self.client.table("documents").insert(record).execute()
             return res.data[0] if res.data else None
@@ -38,18 +39,21 @@ class SupabaseDatabaseService:
             print(f"[Database Error] Failed to save document to Supabase: {e}")
             return None
 
-    def fetch_documents(self) -> List[Dict[str, Any]]:
-        """Query all uploaded document records from Supabase PostgreSQL public.documents table."""
+        def fetch_documents(self, user_id: Optional[str] = None) -> List[Dict[str, Any]]:
+            """Query all uploaded document records from Supabase PostgreSQL public.documents table."""
         if not self.client:
             return []
         try:
-            res = self.client.table("documents").select("*").order("created_at", desc=True).execute()
+            query = self.client.table("documents").select("*")
+            if user_id:
+                query = query.eq("user_id", user_id)
+            res = query.order("created_at", desc=True).execute()
             return res.data or []
         except Exception as e:
             print(f"[Database Error] Failed to fetch documents from Supabase: {e}")
             return []
 
-    def save_chat_message(self, role: str, content: str, citations: List[Dict[str, Any]] = None) -> Optional[Dict[str, Any]]:
+    def save_chat_message(self, role: str, content: str, citations: List[Dict[str, Any]] = None, user_id: Optional[str] = None) -> Optional[Dict[str, Any]]:
         """Insert user / assistant message into Supabase PostgreSQL public.chat_messages table."""
         if not self.client:
             return None
@@ -57,7 +61,8 @@ class SupabaseDatabaseService:
             record = {
                 "role": role,
                 "content": content,
-                "citations": json.dumps(citations or [])
+                "citations": json.dumps(citations or []),
+                "user_id": user_id,
             }
             res = self.client.table("chat_messages").insert(record).execute()
             return res.data[0] if res.data else None
@@ -65,12 +70,15 @@ class SupabaseDatabaseService:
             print(f"[Database Error] Failed to save chat message to Supabase: {e}")
             return None
 
-    def fetch_chat_messages(self, limit: int = 50) -> List[Dict[str, Any]]:
-        """Query recent chat conversation logs from Supabase PostgreSQL public.chat_messages table."""
+        def fetch_chat_messages(self, user_id: Optional[str] = None, limit: int = 50) -> List[Dict[str, Any]]:
+            """Query recent chat conversation logs from Supabase PostgreSQL public.chat_messages table."""
         if not self.client:
             return []
         try:
-            res = self.client.table("chat_messages").select("*").order("created_at", desc=True).limit(limit).execute()
+            query = self.client.table("chat_messages").select("*")
+            if user_id:
+                query = query.eq("user_id", user_id)
+            res = query.order("created_at", desc=False).limit(limit).execute()
             return res.data or []
         except Exception as e:
             print(f"[Database Error] Failed to fetch chat messages from Supabase: {e}")

@@ -3,6 +3,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { Upload, FileText, Trash2, Loader2, BookOpen, Image as ImageIcon, FileType2, Sparkles } from "lucide-react";
 import { parsePdf } from "@/lib/pdf";
 import { toast } from "sonner";
+import { authFetch } from "@/lib/api";
 
 interface Doc {
   id: string;
@@ -38,7 +39,7 @@ export function KnowledgeBase() {
 
   const load = async () => {
     try {
-      const res = await fetch("http://localhost:8000/api/v1/documents");
+      const res = await authFetch("/api/v1/documents");
       if (res.ok) {
         const data = await res.json();
         setDocs(data || []);
@@ -223,11 +224,11 @@ export function KnowledgeBase() {
       try {
         setProgress(30);
         setProgressMsg(`Uploading ${file.name} to Python FastAPI backend…`);
-        
+
         const formData = new FormData();
         formData.append("file", file);
 
-        const res = await fetch("http://localhost:8000/api/v1/documents/upload", {
+        const res = await authFetch("/api/v1/documents/upload", {
           method: "POST",
           body: formData,
         });
@@ -323,13 +324,12 @@ export function KnowledgeBase() {
           onDrop={onDrop}
           disabled={uploading}
           aria-label="Upload PDFs or images"
-          className={`relative w-full rounded-2xl border-2 border-dashed p-5 transition-all duration-200 text-center overflow-hidden group ${
-            uploading
+          className={`relative w-full rounded-2xl border-2 border-dashed p-5 transition-all duration-200 text-center overflow-hidden group ${uploading
               ? "border-border/60 bg-muted/30 cursor-wait"
               : dragOver
                 ? "border-gold bg-gold/10 shadow-gold scale-[1.01]"
                 : "border-border/60 bg-gradient-card hover:border-gold/60 hover:bg-gold/5 cursor-pointer"
-          }`}
+            }`}
         >
           {/* Decorative scan line on hover */}
           <div className="pointer-events-none absolute inset-0 bg-gradient-to-br from-primary/5 via-transparent to-gold/5 opacity-0 group-hover:opacity-100 transition-opacity" />
@@ -459,11 +459,10 @@ export function KnowledgeBase() {
                   )}
                   {/* Type badge */}
                   <span
-                    className={`absolute -bottom-1 -right-1 px-1 py-px rounded text-[8px] font-bold uppercase tracking-wider border ${
-                      isImage
+                    className={`absolute -bottom-1 -right-1 px-1 py-px rounded text-[8px] font-bold uppercase tracking-wider border ${isImage
                         ? "bg-gold text-background border-gold"
                         : "bg-primary text-primary-foreground border-primary"
-                    }`}
+                      }`}
                   >
                     {isImage ? "IMG" : "PDF"}
                   </span>

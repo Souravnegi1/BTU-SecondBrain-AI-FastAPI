@@ -3,13 +3,18 @@ import requests
 import random
 from typing import List, Dict, Any, Optional
 from qdrant_client import QdrantClient
-from qdrant_client.models import Distance, VectorParams, PointStruct
+from qdrant_client.models import Distance, VectorParams, PointStruct , Filter , FieldCondition , MatchValue
 from app.core.config import settings
 
 class VectorStoreService:
     def __init__(self):
         # Initialize Qdrant Client (In-Memory or Persistent)
-        self.client = QdrantClient(location=settings.QDRANT_LOCATION)
+        if settings.QDRANT_API_KEY:
+            self.client = QdrantClient(url=settings.QDRANT_LOCATION, api_key=settings.QDRANT_API_KEY)
+        else:
+            self.client = QdrantClient(location=settings.QDRANT_LOCATION)
+
+
         self.collection_name = "btu_knowledge_base"
         self.vector_dim = 768  # Gemini embedding-001 dimension
         self.documents_meta = {} # In-memory metadata index
@@ -52,7 +57,7 @@ class VectorStoreService:
             print(f"[Warning] Failed to fetch embeddings from Gemini (Network/DNS issue): {e}")
             return [random.uniform(-0.1, 0.1) for _ in range(768)]
 
-    def add_chunks(self, doc_id: str, doc_name: str, chunks: List[Dict[str, Any]]) -> int:
+    def add_chunks(self, doc_id: str, doc_name: str, chunks: List[Dict[str, Any]], user_id: Optional[str] = None) -> int:
         points = []
         for chunk in chunks:
             vector = self.get_embedding(chunk["content"])
@@ -61,6 +66,7 @@ class VectorStoreService:
                 id=point_id,
                 vector=vector,
                 payload={
+                    "user_id": user_id,
                     "document_id": doc_id,
                     "document_name": doc_name,
                     "page": chunk["page"],
@@ -74,13 +80,20 @@ class VectorStoreService:
 
         return len(points)
 
-    def search_similar(self, query_text: str, top_k: int = 8) -> List[Dict[str, Any]]:
+    def search_similar(self, query_text: str, user_id: Optional[str] = None, top_k: int = 8) -> List[Dict[str, Any]]:
         query_vector = self.get_embedding(query_text)
         
+        q_filter = None
+        if user_id:
+            q_filter = Filter(
+                must=[FieldCondition(key="user_id", match=MatchValue(value=user_id))]
+            )
+
         # Use modern QdrantClient query_points method
         search_result = self.client.query_points(
             collection_name=self.collection_name,
             query=query_vector,
+            query_filter=q_filter,
             limit=top_k
         ).points
 

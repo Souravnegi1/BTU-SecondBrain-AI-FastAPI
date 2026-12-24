@@ -6,6 +6,7 @@ import { Label } from "@/components/ui/label";
 import { CalendarDays, Loader2, Lightbulb } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
+import { authFetch } from "@/lib/api";
 
 interface PlanDay {
   day: number;
@@ -25,7 +26,7 @@ export function StudyPlanDialog() {
     setLoading(true);
     setPlan(null);
     try {
-      const res = await fetch("http://localhost:8000/api/v1/study/study-plan/generate", {
+      const res = await authFetch("/api/v1/study/study-plan/generate", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ topic, days }),

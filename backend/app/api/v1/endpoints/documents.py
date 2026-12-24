@@ -1,11 +1,12 @@
 import uuid
 from datetime import datetime
-from fastapi import APIRouter, UploadFile, File, HTTPException
+from fastapi import APIRouter, UploadFile, File, HTTPException , Depends
 from typing import List
 from app.services.pdf_service import extract_pdf_chunks
 from app.services.vision_service import describe_image
 from app.services.vector_service import vector_store
 from app.services.db_service import db_service
+from app.core.auth import get_current_user
 from app.schemas.document import DocumentInfo
 
 router = APIRouter()
@@ -13,7 +14,7 @@ router = APIRouter()
 ALLOWED_IMAGE_EXTS = {".jpg", ".jpeg", ".png", ".webp"}
 
 @router.post("/upload")
-async def upload_document(file: UploadFile = File(...)):
+async def upload_document(file: UploadFile = File(...), user=Depends(get_current_user)):
     """
     Upload PDF or Image (handwritten notes, diagrams, whiteboard photos).
     PDFs are semantically chunked. Images are processed via Gemini Vision API.
@@ -42,7 +43,7 @@ async def upload_document(file: UploadFile = File(...)):
                 "document_name": file.filename
             }]
 
-        chunk_count = vector_store.add_chunks(doc_id, file.filename, chunks)
+        chunk_count = vector_store.add_chunks(doc_id, file.filename, chunks, user_id=user.id)
 
         doc_info = {
             "id": doc_id,
@@ -55,7 +56,7 @@ async def upload_document(file: UploadFile = File(...)):
         vector_store.documents_meta[doc_id] = doc_info
         
         # Persist to Supabase PostgreSQL database
-        db_service.save_document(doc_info)
+        db_service.save_document(doc_info, user_id=user.id)
 
         return {"message": "Document ingested successfully", "document": doc_info}
     except Exception as e:
@@ -63,9 +64,9 @@ async def upload_document(file: UploadFile = File(...)):
 
 @router.get("", response_model=List[DocumentInfo])
 @router.get("/", response_model=List[DocumentInfo])
-async def list_documents():
+async def list_documents(user=Depends(get_current_user)):
     """List uploaded BTU documents from Supabase PostgreSQL / Local Vector Memory."""
-    db_docs = db_service.fetch_documents()
+    db_docs = db_service.fetch_documents(user_id=user.id)
     if db_docs:
         return db_docs
     return vector_store.list_documents()

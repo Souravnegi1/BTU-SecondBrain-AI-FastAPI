@@ -6,6 +6,7 @@ import { Label } from "@/components/ui/label";
 import { Brain, Loader2, Check, X } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
+import { authFetch } from "@/lib/api";
 
 interface QuizQ {
   q: string;
@@ -29,7 +30,7 @@ export function QuizDialog() {
     setAnswers({});
     setSubmitted(false);
     try {
-      const res = await fetch("http://localhost:8000/api/v1/study/quiz/generate", {
+      const res = await authFetch("/api/v1/study/quiz/generate", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ topic }),
@@ -102,15 +103,14 @@ export function QuizDialog() {
                         key={j}
                         onClick={() => !submitted && setAnswers({ ...answers, [i]: j })}
                         disabled={submitted}
-                        className={`w-full text-left rounded-lg px-3 py-2 text-sm border transition-all flex items-start gap-2 ${
-                          isCorrect
+                        className={`w-full text-left rounded-lg px-3 py-2 text-sm border transition-all flex items-start gap-2 ${isCorrect
                             ? "border-emerald-500/60 bg-emerald-500/10"
                             : isWrong
-                            ? "border-destructive/60 bg-destructive/10"
-                            : picked
-                            ? "border-primary-glow/60 bg-primary-glow/10"
-                            : "border-border/60 hover:border-primary-glow/40 hover:bg-primary-glow/5"
-                        }`}
+                              ? "border-destructive/60 bg-destructive/10"
+                              : picked
+                                ? "border-primary-glow/60 bg-primary-glow/10"
+                                : "border-border/60 hover:border-primary-glow/40 hover:bg-primary-glow/5"
+                          }`}
                       >
                         <span className="font-semibold text-muted-foreground">{String.fromCharCode(65 + j)}.</span>
                         <span className="flex-1">{opt}</span>

@@ -1,9 +1,9 @@
 import requests
-from typing import List, Dict, Any, Tuple
+from typing import List, Dict, Any, Tuple , Optional
 from app.core.config import settings
 from app.services.vector_service import vector_store
 
-def generate_rag_answer(messages: List[Dict[str, Any]]) -> Tuple[str, List[Dict[str, Any]]]:
+def generate_rag_answer(messages: List[Dict[str, Any]], user_id: Optional[str] = None) -> Tuple[str, List[Dict[str, Any]]]:
     """
     Multimodal RAG pipeline:
     1. Extract last user message and attachments.
@@ -25,7 +25,7 @@ def generate_rag_answer(messages: List[Dict[str, Any]]) -> Tuple[str, List[Dict[
     user_lang = last_user_msg.get("language", "en")
 
     # Vector Retrieval
-    retrieved_chunks = vector_store.search_similar(query_text, top_k=6)
+    retrieved_chunks = vector_store.search_similar(query_text, user_id=user_id, top_k=6)
     
     # Filter by relevance threshold
     filtered_chunks = [c for c in retrieved_chunks if c.get("similarity", 0) > 0.2]

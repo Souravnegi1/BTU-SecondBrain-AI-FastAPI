@@ -10,6 +10,7 @@ import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
+import { authFetch } from "@/lib/api";
 import { Send, Sparkles, GraduationCap, Menu, X, Brain, Layers, FileSearch, Zap, ImagePlus, Loader2, LogOut } from "lucide-react";
 
 const SUGGESTIONS = [
@@ -45,6 +46,26 @@ const Index = () => {
   useEffect(() => {
     scrollRef.current?.scrollTo({ top: scrollRef.current.scrollHeight, behavior: "smooth" });
   }, [messages, loading]);
+  useEffect(() => {
+    authFetch("/api/v1/chat/history")
+      .then((r) => (r.ok ? r.json() : []))
+      .then((rows) => {
+        if (Array.isArray(rows) && rows.length > 0) {
+          setMessages(
+            rows.map((r: any) => ({
+              id: r.id,
+              role: r.role,
+              content: r.content,
+              citations:
+                typeof r.citations === "string"
+                  ? JSON.parse(r.citations)
+                  : r.citations || [],
+            }))
+          );
+        }
+      })
+      .catch(() => { });
+  }, []);
 
   const buildPayloadMessages = (history: ChatMsg[]) =>
     history.map((m) => {
@@ -67,17 +88,17 @@ const Index = () => {
     setError(null);
     setLastQueryArgs({ content, history, replaceAssistantId });
     try {
-      const res = await fetch("http://localhost:8000/api/v1/chat", {
+      const res = await authFetch("/api/v1/chat", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ messages: buildPayloadMessages(history) }),
       });
-      
+
       if (!res.ok) {
         const errText = await res.text();
         throw new Error(`FastAPI Error [${res.status}]: ${errText}`);
       }
-      
+
       const data = await res.json();
       if (data?.error) throw new Error(data.error);
 
@@ -101,7 +122,7 @@ const Index = () => {
         supabase.from("chat_messages").insert([
           { role: "user", content, user_id: user.id },
           { role: "assistant", content: assistant.content, citations: assistant.citations as any, user_id: user.id },
-        ]).then(() => {});
+        ]).then(() => { });
       });
     } catch (e: any) {
       const msg = e?.message || "Something went wrong while reaching the AI service.";
@@ -239,6 +260,13 @@ const Index = () => {
               <QuizDialog />
               <StudyPlanDialog />
               <ExplainHindi onClick={explainInHindi} disabled={loading || !lastUserQuestion} />
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={() => supabase.auth.signOut()}
+                title="Sign out">
+                <LogOut className="h-4 w-4" />
+              </Button>
             </div>
           </div>
         </div>
@@ -254,9 +282,8 @@ const Index = () => {
       <div className="flex-1 flex min-h-0">
         {/* Sidebar */}
         <aside
-          className={`fixed md:relative inset-y-0 left-0 top-16 md:top-0 z-20 w-72 md:w-80 bg-sidebar border-r border-sidebar-border transform transition-transform md:transform-none ${
-            sidebarOpen ? "translate-x-0" : "-translate-x-full md:translate-x-0"
-          }`}
+          className={`fixed md:relative inset-y-0 left-0 top-16 md:top-0 z-20 w-72 md:w-80 bg-sidebar border-r border-sidebar-border transform transition-transform md:transform-none ${sidebarOpen ? "translate-x-0" : "-translate-x-full md:translate-x-0"
+            }`}
         >
           <KnowledgeBase />
         </aside>

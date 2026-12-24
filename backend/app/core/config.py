@@ -17,6 +17,8 @@ class Settings(BaseSettings):
     
     # Vector DB
     QDRANT_LOCATION: str = ":memory:"
+
+    QDRANT_API_KEY: str = ""
     
     # CORS
     CORS_ORIGINS: List[str] = [
