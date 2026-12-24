@@ -106,14 +106,14 @@ const Index = () => {
         supabase
           .from("chat_messages")
           .insert([
-            { role: "user", content, user_id: user.id },
-            {
-              role: "assistant",
-              content: assistant.content,
-              citations: JSON.stringify(assistant.citations),
-              user_id: user.id,
-            },
-          ])
+  { role: "user", content, citations: [], user_id: user.id },
+  {
+    role: "assistant",
+    content: assistant.content,
+    citations: assistant.citations as any,
+    user_id: user.id,
+  },
+         ])
           .then(({ error }) => {
             if (error) console.error("Failed to save chat messages:", error);
           });

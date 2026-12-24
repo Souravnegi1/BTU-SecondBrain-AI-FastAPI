@@ -110,7 +110,8 @@ Sources:
             else:
                 return f"⚠️ Gemini API returned an error [{res.status_code}]: {res.text}", citations
         except Exception as e:
-            last_err = str(e)
-            continue
+         print(f"[Gemini] {model_name} failed: {type(e).__name__}")
+         last_err = type(e).__name__
+         continue
 
     return f"⚠️ Gemini API Error: {last_err}", citations
