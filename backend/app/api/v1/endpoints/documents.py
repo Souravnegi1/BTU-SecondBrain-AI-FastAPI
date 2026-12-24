@@ -10,26 +10,6 @@ from app.core.auth import get_current_user
 from app.schemas.document import DocumentInfo
 
 router = APIRouter()
-bearer_scheme = HTTPBearer()
-
-def get_current_user(
-    credentials: HTTPAuthorizationCredentials = Depends(bearer_scheme),
-):
-    if db_service.client is None:
-        raise HTTPException(status_code=503, detail="Supabase is not configured")
-
-    try:
-        result = db_service.client.auth.get_user(credentials.credentials)
-    except AuthApiError as exc:
-        raise HTTPException(
-            status_code=401, detail="Invalid or expired access token"
-        ) from exc
-
-    if result.user is None:
-        raise HTTPException(status_code=401, detail="Invalid access token")
-
-    return result.user
-
 ALLOWED_IMAGE_EXTS = {".jpg", ".jpeg", ".png", ".webp"}
 
 @router.post("/upload")
