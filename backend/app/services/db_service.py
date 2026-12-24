@@ -39,8 +39,8 @@ class SupabaseDatabaseService:
             print(f"[Database Error] Failed to save document to Supabase: {e}")
             return None
 
-        def fetch_documents(self, user_id: Optional[str] = None) -> List[Dict[str, Any]]:
-            """Query all uploaded document records from Supabase PostgreSQL public.documents table."""
+    def fetch_documents(self, user_id: Optional[str] = None) -> List[Dict[str, Any]]:
+        """Query all uploaded document records from Supabase PostgreSQL public.documents table."""
         if not self.client:
             return []
         try:
@@ -70,8 +70,8 @@ class SupabaseDatabaseService:
             print(f"[Database Error] Failed to save chat message to Supabase: {e}")
             return None
 
-        def fetch_chat_messages(self, user_id: Optional[str] = None, limit: int = 50) -> List[Dict[str, Any]]:
-            """Query recent chat conversation logs from Supabase PostgreSQL public.chat_messages table."""
+    def fetch_chat_messages(self, user_id: Optional[str] = None, limit: int = 50) -> List[Dict[str, Any]]:
+        """Query recent chat conversation logs from Supabase PostgreSQL public.chat_messages table."""
         if not self.client:
             return []
         try:
