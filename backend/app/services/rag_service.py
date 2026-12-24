@@ -1,3 +1,4 @@
+import re
 import requests
 from typing import List, Dict, Any, Tuple
 from app.core.config import settings
@@ -85,7 +86,20 @@ Sources:
         ]
     }
 
-    models_to_try = ["gemini-3.8-flash", "gemini-2.5-flash", settings.GEMINI_MODEL, "gemini-2.0-flash"]
+    configured_model = settings.GEMINI_MODEL.strip()
+    if configured_model and not re.fullmatch(
+        r"gemini-[A-Za-z0-9][A-Za-z0-9._-]*", configured_model
+    ):
+        print("[Gemini] Ignoring invalid GEMINI_MODEL; expected a model ID.")
+        configured_model = ""
+
+    models_to_try = list(
+        dict.fromkeys(
+            model
+            for model in (configured_model, "gemini-3.8-flash", "gemini-3.6-flash", "gemini-3.5-flash-lite")
+            if model
+        )
+    )
     last_err = ""
 
     for model_name in models_to_try:
@@ -110,8 +124,8 @@ Sources:
             else:
                 return f"⚠️ Gemini API returned an error [{res.status_code}]: {res.text}", citations
         except Exception as e:
-         print(f"[Gemini] {model_name} failed: {type(e).__name__}")
-         last_err = type(e).__name__
-         continue
+            print(f"[Gemini] {model_name} failed: {type(e).__name__}")
+            last_err = type(e).__name__
+            continue
 
     return f"⚠️ Gemini API Error: {last_err}", citations
