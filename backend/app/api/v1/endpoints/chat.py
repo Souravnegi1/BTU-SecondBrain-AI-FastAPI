@@ -6,6 +6,7 @@ from app.core.auth import get_current_user
 
 router = APIRouter()
 
+
 @router.post("", response_model=ChatResponse)
 @router.post("/", response_model=ChatResponse)
 async def chat_rag_endpoint(request: ChatRequest, user=Depends(get_current_user)):

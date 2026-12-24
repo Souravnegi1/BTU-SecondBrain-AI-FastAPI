@@ -36,7 +36,12 @@ export function KnowledgeBase() {
   const [progressMsg, setProgressMsg] = useState("");
   const [dragOver, setDragOver] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
-
+  const getAccessToken = async (): Promise<string> => {
+    const { data: { session }, error } = await supabase.auth.getSession();
+    if (error) throw error;
+    if (!session?.access_token) throw new Error("Please sign in again.");
+    return session.access_token;
+  };
   const load = async () => {
     try {
       const res = await authFetch("/api/v1/documents");
@@ -230,7 +235,8 @@ export function KnowledgeBase() {
 
         const res = await authFetch("/api/v1/documents/upload", {
           method: "POST",
-          body: formData,
+          headers: { Authorization: `Bearer ${token}` },
+           body: formData,
         });
 
         if (!res.ok) {

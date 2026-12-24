@@ -10,6 +10,25 @@ from app.core.auth import get_current_user
 from app.schemas.document import DocumentInfo
 
 router = APIRouter()
+bearer_scheme = HTTPBearer()
+
+def get_current_user(
+    credentials: HTTPAuthorizationCredentials = Depends(bearer_scheme),
+):
+    if db_service.client is None:
+        raise HTTPException(status_code=503, detail="Supabase is not configured")
+
+    try:
+        result = db_service.client.auth.get_user(credentials.credentials)
+    except AuthApiError as exc:
+        raise HTTPException(
+            status_code=401, detail="Invalid or expired access token"
+        ) from exc
+
+    if result.user is None:
+        raise HTTPException(status_code=401, detail="Invalid access token")
+
+    return result.user
 
 ALLOWED_IMAGE_EXTS = {".jpg", ".jpeg", ".png", ".webp"}
 
@@ -51,7 +70,8 @@ async def upload_document(file: UploadFile = File(...), user=Depends(get_current
             "size_bytes": len(content),
             "page_count": page_count,
             "chunk_count": chunk_count,
-            "created_at": datetime.now().isoformat()
+            "created_at": datetime.now().isoformat(),
+            "user_id": str(user.id),
         }
         vector_store.documents_meta[doc_id] = doc_info
         
@@ -69,4 +89,9 @@ async def list_documents(user=Depends(get_current_user)):
     db_docs = db_service.fetch_documents(user_id=user.id)
     if db_docs:
         return db_docs
-    return vector_store.list_documents()
+
+    return [
+        doc
+        for doc in vector_store.list_documents()
+        if doc.get("user_id") == user_id
+    ]

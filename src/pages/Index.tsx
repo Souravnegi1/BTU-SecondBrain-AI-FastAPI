@@ -117,7 +117,11 @@ const Index = () => {
       setError(null);
       setLastQueryArgs(null);
 
-      supabase.auth.getUser().then(({ data: { user } }) => {
+      supabase.auth.getUser().then(({ data: { user }, error: userError }) => {
+        if (userError) {
+          console.error("Failed to get authenticated user:", userError);
+          return;
+        }
         if (!user) return;
         supabase.from("chat_messages").insert([
           { role: "user", content, user_id: user.id },
