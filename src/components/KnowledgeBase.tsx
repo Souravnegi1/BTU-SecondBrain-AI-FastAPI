@@ -235,8 +235,7 @@ export function KnowledgeBase() {
 
         const res = await authFetch("/api/v1/documents/upload", {
           method: "POST",
-          headers: { Authorization: `Bearer ${token}` },
-           body: formData,
+          body: formData,
         });
 
         if (!res.ok) {
